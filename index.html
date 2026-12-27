@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PantryPulse · live prototype</title>
+  <meta name="description" content="Interactive prototype of PantryPulse: scan your fridge, pick what to rescue, cook in 15 minutes." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@400;500&family=JetBrains+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <main class="layout">
+    <aside class="intro">
+      <p class="eyebrow">Concept project · Live prototype</p>
+      <h1>PantryPulse</h1>
+      <p class="lede">Snap your open fridge, pick what to rescue, and get recipes built only from what you have. Everything runs in your browser.</p>
+      <ol class="steps">
+        <li>Scan a fridge photo (or use the demo photo)</li>
+        <li>Confirm the one item the scan is unsure about</li>
+        <li>Pick what to rescue and up to two staples</li>
+        <li>Open a recipe and start the 15-minute timer</li>
+      </ol>
+      <div class="sim" aria-label="Edge case simulator">
+        <p class="eyebrow">Edge-case simulator</p>
+        <label class="check"><input type="checkbox" id="sim-dark" /> Next scan: photo too dark</label>
+        <label class="check"><input type="checkbox" id="sim-few" /> Next scan: too few items</label>
+        <button class="ghost" id="btn-restart" type="button">Restart prototype</button>
+      </div>
+      <p class="note">Detection is simulated. Plug a real vision model into <code>detectItems()</code> in <code>src/detect.js</code>.</p>
+    </aside>
+
+    <div class="phone" id="phone">
+      <div class="window" id="app" data-screen="home">
+        <div class="island" aria-hidden="true"></div>
+
+        <!-- 1 · HOME -->
+        <section class="screen g-leaf" id="screen-home" aria-label="Home">
+          <div class="bg" data-variants></div>
+          <header class="topbar">
+            <span class="time">9:41</span>
+            <button class="pill" data-go="scan" type="button">Scan fridge →</button>
+            <button class="round dark" aria-label="Menu" type="button">≡</button>
+          </header>
+          <h2 class="headline">Rescue what’s<br />in your fridge.</h2>
+          <div class="featured">
+            <div class="disc"></div>
+            <div class="ring"></div>
+            <div class="art" id="featured-art"></div>
+          </div>
+          <p class="featured-label" id="featured-label"></p>
+          <div class="stats" id="home-stats"></div>
+          <footer class="footer">
+            <button class="round dark big" data-go="scan" aria-label="Scan" type="button">→</button>
+            <button class="cta gold" data-go="scan" type="button">Find recipes</button>
+          </footer>
+        </section>
+
+        <!-- 2 · SCAN -->
+        <section class="screen g-leaf" id="screen-scan" aria-label="Fridge scan">
+          <header class="topbar">
+            <span class="time">9:41</span>
+            <button class="round dark" data-go="home" aria-label="Back" type="button">←</button>
+            <span class="pill static">Fridge scan →</span>
+            <button class="round dark" aria-label="Menu" type="button">≡</button>
+          </header>
+          <h2 class="title" id="scan-title">Snap your fridge</h2>
+          <div class="photo" id="photo">
+            <div class="photo-empty" id="photo-empty">
+              <p>Take a photo of your open fridge</p>
+              <label class="cta ink small">Take or upload photo
+                <input type="file" id="file" accept="image/*" capture="environment" hidden />
+              </label>
+              <button class="ghost" id="btn-demo" type="button">Use demo photo</button>
+            </div>
+            <canvas id="photo-canvas" width="556" height="420" hidden></canvas>
+            <div class="boxes" id="boxes"></div>
+            <div class="scanline" id="scanline" hidden></div>
+            <div class="chip warn" id="dark-chip" hidden>! Too dark</div>
+          </div>
+          <div class="sheet" id="sheet" role="dialog" aria-live="polite"></div>
+        </section>
+
+        <!-- 3 · PICK -->
+        <section class="screen g-peach" id="screen-pick" aria-label="Pick ingredients">
+          <header class="topbar">
+            <span class="time">9:41</span>
+            <button class="round dark" data-go="scan" aria-label="Back" type="button">←</button>
+            <span class="pill static">Pick items →</span>
+            <button class="round dark" aria-label="Menu" type="button">≡</button>
+          </header>
+          <h2 class="headline center">Mix. Match.<br />Cook in 15.</h2>
+          <p class="sub center"><em>pick up to 2 staples</em></p>
+          <div class="carousel" id="carousel" tabindex="0" aria-label="Ingredients carousel">
+            <div class="track" id="track"></div>
+            <button class="highlight" id="highlight" type="button" aria-label="Toggle selected ingredient"></button>
+            <span class="badge" id="badge" hidden>✓</span>
+          </div>
+          <div class="arrows">
+            <button class="round line" id="prev" aria-label="Previous" type="button">←</button>
+            <button class="round line" id="next" aria-label="Next" type="button">→</button>
+          </div>
+          <p class="mini">Your picks</p>
+          <div class="tray" id="tray"></div>
+          <div class="staples" id="staples" aria-label="Pantry staples"></div>
+          <button class="cta ink small center-btn" id="see-recipes" type="button">See recipes</button>
+          <div class="bowl" id="pick-bowl"></div>
+        </section>
+
+        <!-- 4 · RECIPES -->
+        <section class="screen g-tomato" id="screen-recipes" aria-label="Recipes">
+          <header class="topbar">
+            <span class="time">9:41</span>
+            <button class="round dark" data-go="pick" aria-label="Back" type="button">←</button>
+            <span class="pill static">Recipes →</span>
+            <button class="round dark" aria-label="Menu" type="button">≡</button>
+          </header>
+          <h2 class="title light">Recipes from<br />your fridge</h2>
+          <p class="sub">Only what you picked, plus up to two staples.</p>
+          <ul class="recipes" id="recipe-list"></ul>
+          <p class="foot-note" id="recipes-note"></p>
+        </section>
+
+        <!-- 5 · DETAIL -->
+        <section class="screen g-leaf" id="screen-detail" aria-label="Recipe">
+          <header class="topbar">
+            <span class="time">9:41</span>
+            <button class="round dark" data-go="recipes" aria-label="Back" type="button">←</button>
+            <span class="pill static">Recipe →</span>
+            <button class="round dark" aria-label="Menu" type="button">≡</button>
+          </header>
+          <div class="detail-art" id="detail-art"></div>
+          <h2 class="detail-title" id="detail-title"></h2>
+          <div class="stats small" id="detail-stats"></div>
+          <ul class="table" id="detail-table"></ul>
+          <ol class="steps-list" id="detail-steps"></ol>
+          <button class="cta leaf" id="btn-cook" type="button">Start cooking · 15:00</button>
+        </section>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="src/data.js"></script>
+  <script src="src/detect.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

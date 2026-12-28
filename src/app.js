@@ -1,13 +1,16 @@
 /* PantryPulse prototype: screen flow, carousel, recipe matching, timer. No dependencies. */
 (function () {
   'use strict';
-  const { CATALOG, STAPLES, RECIPES, byId, freshness, detectItems, LOW_CONFIDENCE } = window.PP;
+  const { CATALOG, STAPLES, RECIPES, RECEIPT, byId, freshness, detectItems, LOW_CONFIDENCE } = window.PP;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const app = $('#app');
 
   const state = {
     screen: 'home',
+    scanMode: 'fridge',                     // 'fridge' | 'receipt'
+    receipt: [],                            // parsed receipt lines (working copy)
+    readTimers: [],
     available: CATALOG.map((c) => c.id),   // what the carousel offers
     detection: null,                        // last detection result
     picks: [],                              // selected ingredient ids (max 4)
@@ -56,6 +59,7 @@
     state.screen = name;
     app.dataset.screen = name;
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
+    if (name === 'review') renderReview();
     if (name === 'pick') renderPick();
     if (name === 'recipes') renderRecipes();
     if (name === 'detail') renderDetail();
@@ -128,15 +132,57 @@
   }
 
   function resetScan() {
+    state.readTimers.forEach(clearTimeout);
+    state.readTimers = [];
     state.detection = null;
     $('#photo-empty').hidden = false;
+    $('#receipt').hidden = true;
+    $('#receipt').replaceChildren();
     canvas.hidden = true;
     $('#boxes').replaceChildren();
     $('#scanline').hidden = true;
     $('#dark-chip').hidden = true;
     $('#photo').classList.remove('dim');
-    $('#scan-title').textContent = 'Snap your fridge';
+    const receipt = state.scanMode === 'receipt';
+    $('#scan-title').textContent = receipt ? 'Scan your receipt' : 'Snap your fridge';
+    $('#empty-text').textContent = receipt ? 'Lay the receipt flat and take a photo' : 'Take a photo of your open fridge';
+    $('#btn-demo').textContent = receipt ? 'Use demo receipt' : 'Use demo photo';
     $('#sheet').classList.remove('open');
+  }
+
+  function setMode(mode) {
+    state.scanMode = mode;
+    $$('#scan-mode button').forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    resetScan();
+  }
+  $('#scan-mode').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) setMode(b.dataset.mode);
+  });
+  document.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-scan-mode]');
+    if (m) setMode(m.dataset.scanMode);
+  });
+
+  function darkSheet(kind) {
+    const tips = kind === 'receipt'
+      ? ['Lay the receipt flat on a table', 'Make sure there is enough light on the paper', 'Hold the phone steady']
+      : ['Open the door fully', 'Make sure the light in the fridge is on and bright enough', 'Hold the phone steady'];
+    const other = kind === 'receipt' ? 'Scan the open fridge instead' : 'Add from a receipt instead';
+    $('#scan-title').textContent = 'Let’s try that again';
+    const sheet = $('#sheet');
+    sheet.innerHTML = `<div class="handle"></div>
+      <h3>${kind === 'receipt' ? 'Too dark to read the receipt' : 'Too dark to read the shelves'}</h3>
+      <ul class="tips">${tips.map((t, i) => `<li><i>${i + 1}</i>${t}</li>`).join('')}</ul>
+      <button class="cta ink" id="retake" type="button">Retake photo</button>
+      <button class="link" id="other" type="button">${other}</button>`;
+    sheet.classList.add('open');
+    $('#retake').onclick = resetScan;
+    $('#other').onclick = () => setMode(kind === 'receipt' ? 'fridge' : 'receipt');
   }
 
   async function analyze() {
@@ -165,17 +211,7 @@
     $('#dark-chip').hidden = d.status !== 'dark';
     $('#photo').classList.toggle('dim', d.status === 'dark');
 
-    if (d.status === 'dark') {
-      $('#scan-title').textContent = 'Let’s try that again';
-      sheet.innerHTML = `<div class="handle"></div>
-        <h3>Too dark to read the shelves</h3>
-        <ul class="tips"><li><i>1</i>Open the door fully</li><li><i>2</i>Turn on the fridge light</li><li><i>3</i>Hold the phone steady</li></ul>
-        <button class="cta ink" id="retake" type="button">Retake photo</button>
-        <button class="link" id="receipt" type="button">Add from a receipt instead</button>`;
-      $('#retake').onclick = resetScan;
-      $('#receipt').onclick = () => toast('Receipt scan is not part of this prototype.');
-      return;
-    }
+    if (d.status === 'dark') { darkSheet('fridge'); return; }
 
     drawBoxes();
     const low = d.items.find((i) => i.confidence < LOW_CONFIDENCE);
@@ -189,7 +225,7 @@
         <button class="cta outline" id="receipt" type="button">Add from a receipt</button>
         <button class="cta outline" id="byhand" type="button">Add by hand</button>`;
       $('#again').onclick = resetScan;
-      $('#receipt').onclick = () => toast('Receipt scan is not part of this prototype.');
+      $('#receipt').onclick = () => setMode('receipt');
       $('#byhand').onclick = () => { state.available = CATALOG.map((c) => c.id); go('pick'); };
       return;
     }
@@ -254,14 +290,115 @@
     $('#q').focus();
   }
 
-  $('#btn-demo').onclick = () => { drawDemoPhoto(); analyze(); };
+  $('#btn-demo').onclick = () => {
+    if (state.scanMode === 'receipt') return analyzeReceipt();
+    drawDemoPhoto(); analyze();
+  };
   $('#file').onchange = (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
+    if (state.scanMode === 'receipt') { e.target.value = ''; toast('Receipt reading is simulated. Showing a sample receipt.'); return analyzeReceipt(); }
     const img = new Image();
     img.onload = () => { drawUploaded(img); URL.revokeObjectURL(img.src); analyze(); };
     img.src = URL.createObjectURL(f);
     e.target.value = '';
+  };
+
+
+  /* ---------- RECEIPT ---------- */
+  function receiptPaper() {
+    const p = $('#receipt');
+    p.replaceChildren();
+    p.appendChild(el('div', 'r-head', '<b>' + RECEIPT.store + '</b><span>' + RECEIPT.address + '</span><span>' + RECEIPT.stamp + '</span>'));
+    RECEIPT.lines.forEach((l, i) => {
+      const row = el('div', 'r-line', '<span>' + l.raw + '</span><span>' + l.price + '</span>');
+      row.dataset.i = i;
+      p.appendChild(row);
+    });
+    p.appendChild(el('div', 'r-total', '<span>TOTAL</span><span>45.42</span>'));
+    p.appendChild(el('div', 'r-foot', 'THANK YOU · SHOP LOCAL'));
+    p.hidden = false;
+  }
+
+  function analyzeReceipt() {
+    state.readTimers.forEach(clearTimeout);
+    state.readTimers = [];
+    $('#photo-empty').hidden = true;
+    canvas.hidden = true;
+    receiptPaper();
+    $('#scanline').hidden = false;
+    $('#scan-title').textContent = 'Reading receipt…';
+    const sheet = $('#sheet');
+    const total = RECEIPT.lines.length;
+    const dark = $('#sim-dark').checked;
+    sheet.classList.add('open');
+    const counts = { good: 0, amber: 0, skip: 0 };
+    const draw = (n) => {
+      sheet.innerHTML = `<div class="handle"></div>
+        <div class="reading"><strong>Reading receipt… ${n} of ${total} lines</strong><span>Hold steady</span></div>
+        <div class="legend"><span><i class="dot leaf"></i>${counts.good} perishable</span><span><i class="dot amber"></i>${counts.amber} to confirm</span><span><i class="dot grey"></i>${counts.skip} skipped</span></div>`;
+    };
+    draw(0);
+    if (dark) {
+      $('#photo').classList.add('dim');
+      $('#dark-chip').hidden = false;
+      state.readTimers.push(setTimeout(() => { $('#scanline').hidden = true; darkSheet('receipt'); }, 1400));
+      return;
+    }
+    RECEIPT.lines.forEach((l, i) => {
+      state.readTimers.push(setTimeout(() => {
+        const row = $('.r-line[data-i="' + i + '"]');
+        const low = !l.skip && l.conf < 0.8;
+        const kind = l.skip ? 'skip' : low ? 'amber' : 'good';
+        counts[kind === 'skip' ? 'skip' : kind]++;
+        row.classList.add('read', kind);
+        draw(i + 1);
+        if (i === total - 1) {
+          $('#scanline').hidden = true;
+          $('#scan-title').textContent = 'Receipt read';
+          state.readTimers.push(setTimeout(() => {
+            sheet.innerHTML = `<div class="handle"></div><h3>${counts.good + counts.amber} perishables found</h3>
+              <p class="sheet-sub">${counts.amber} to confirm · ${counts.skip} lines skipped (pantry staples and non-food).</p>
+              <button class="cta ink" id="to-review" type="button">Review items</button>`;
+            $('#to-review').onclick = () => {
+              state.receipt = RECEIPT.lines.filter((x) => !x.skip).map((x) => Object.assign({ confirmed: x.conf >= 0.8 }, x));
+              go('review');
+            };
+          }, 500));
+        }
+      }, 450 + i * 260));
+    });
+  }
+
+  function renderReview() {
+    const ul = $('#review-list');
+    ul.replaceChildren();
+    state.receipt.forEach((l) => {
+      const it = byId(l.id), f = freshness(it.days);
+      const unsure = !l.confirmed;
+      const li = el('li', 'rcard' + (unsure ? ' unsure' : ''));
+      li.tabIndex = 0;
+      li.innerHTML = `<div class="rtop"><code>${l.raw}</code><em>${unsure ? Math.round(l.conf * 100) + '% · confirm' : Math.round(l.conf * 100) + '% match'}</em></div>
+        <div class="rmain"><span class="arrow">→</span><span class="rart"></span>
+        <span class="rtext"><strong>${unsure ? l.name + '?' : l.name}</strong><small>${unsure ? 'Tap to confirm · Produce' : l.qty}</small></span>
+        <span class="chip ${f.tone}">${f.label}</span></div>`;
+      $('.rart', li).appendChild(art(l.id));
+      const confirm = () => { if (!l.confirmed) { l.confirmed = true; l.conf = 1; renderReview(); } };
+      li.onclick = confirm;
+      li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); confirm(); } };
+      ul.appendChild(li);
+    });
+    const n = state.receipt.length;
+    $('#review-title').textContent = 'Found ' + n + ' perishables';
+    $('#review-add').textContent = 'Add ' + n + ' items to my kitchen';
+    $('#review-note').textContent = '✓ Rice saved as pantry staple · paper towels skipped';
+  }
+  $('#review-add').onclick = () => {
+    const open = state.receipt.find((l) => !l.confirmed);
+    if (open) return toast('Tap the ' + open.name.toLowerCase() + ' card to confirm it first.');
+    state.available = state.receipt.map((l) => l.id);
+    state.index = 0;
+    go('pick');
   };
 
   /* ---------- PICK ---------- */
@@ -280,7 +417,6 @@
       b.onclick = () => { if (i === state.index) toggle(it.id); else setIndex(i); };
       track.appendChild(b);
     });
-    $('#pick-bowl').replaceChildren(art('bowl'));
     renderStaples();
     setIndex(Math.min(state.index, items().length - 1), true);
     renderTray();
@@ -462,7 +598,8 @@
     stopTimer();
     state.picks = []; state.staples = []; state.index = 0; state.recipe = null; state.available = CATALOG.map((c) => c.id);
     ['#sim-dark', '#sim-few', '#menu-dark', '#menu-few'].forEach((s) => { $(s).checked = false; });
-    resetScan();
+    state.scanMode = 'fridge'; state.receipt = [];
+    setMode('fridge');
     app.dataset.screen = 'home'; state.screen = '';
     go('home');
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-home'));

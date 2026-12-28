@@ -46,10 +46,29 @@
       steps: ['Simmer berries with lemon juice for 6 minutes.', 'Sweeten with honey.', 'Serve warm or chilled.'] }
   ];
 
+
+  // Demo receipt. `id` maps a line to the catalog; `skip` marks lines that are not perishable.
+  const RECEIPT = {
+    store: 'GREENLEAF MARKET', address: '1420 Alder St · Store 08', stamp: '11/28/26  18:42  REG 03',
+    lines: [
+      { raw: 'ORG BBY SPNCH 5OZ', price: '3.99', id: 'salad',      name: 'Baby spinach', qty: '5 oz · Produce',    conf: 0.98 },
+      { raw: 'VINE TOMATO 1.5LB', price: '5.49', id: 'tomato',     name: 'Tomatoes',     qty: '1.5 lb · Produce',  conf: 0.96 },
+      { raw: 'LEMONS 3CT',        price: '2.29', id: 'lemon',      name: 'Lemons',       qty: '3 ct · Produce',    conf: 0.94 },
+      { raw: 'STRWBRY 1LB',       price: '4.99', id: 'strawberry', name: 'Strawberries', qty: 'Tap to confirm · Produce', conf: 0.78 },
+      { raw: 'BLUBRY PNT',        price: '3.79', id: 'blueberry',  name: 'Blueberries',  qty: '1 pint · Produce',  conf: 0.92 },
+      { raw: 'EGGS LRG 12CT',     price: '4.29', id: 'egg',        name: 'Eggs',         qty: '12 ct · Dairy',     conf: 0.99 },
+      { raw: 'SHRP CHDR 8OZ',     price: '3.49', id: 'cheese',     name: 'Cheddar',      qty: '8 oz · Dairy',      conf: 0.95 },
+      { raw: 'CRMN MSHRM 8OZ',    price: '2.99', id: 'mushroom',   name: 'Mushrooms',    qty: '8 oz · Produce',    conf: 0.93 },
+      { raw: 'JASMINE RICE 2LB',  price: '4.49', skip: 'staple' },
+      { raw: 'PAPER TWL 6RL',     price: '8.99', skip: 'skipped' }
+    ]
+  };
+
   root.PP = root.PP || {};
   root.PP.CATALOG = CATALOG;
   root.PP.STAPLES = STAPLES;
   root.PP.RECIPES = RECIPES;
+  root.PP.RECEIPT = RECEIPT;
   root.PP.byId = (id) => CATALOG.find((c) => c.id === id);
   root.PP.freshness = (days) =>
     days <= 0 ? { label: 'Tonight', tone: 'tomato' }

@@ -206,3 +206,19 @@ code { font-family: var(--mono); font-size: 12px; background: #e9e9e4; padding: 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition-duration: .01ms !important; }
 }
+
+/* step label (not a button) */
+.crumb { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .85; padding: 0 4px; cursor: default; }
+.screen .topbar > .crumb { flex: 1; text-align: center; }
+
+/* menu */
+.scrim { position: absolute; inset: 0; background: rgba(16, 21, 18, .45); z-index: 50; opacity: 0; transition: opacity .3s; }
+.scrim.show { opacity: 1; }
+.menu { position: absolute; top: 0; right: 0; bottom: 0; width: 82%; background: var(--paper); color: var(--ink); z-index: 60; padding: 58px 22px 28px; transform: translateX(105%); transition: transform .4s cubic-bezier(.2, .8, .2, 1); display: flex; flex-direction: column; gap: 10px; visibility: hidden; }
+.menu.open { transform: none; visibility: visible; }
+.menu-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.menu-head strong { font-size: 28px; font-weight: 400; letter-spacing: -.02em; }
+.menu-links button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
+.menu-links i { font-style: normal; opacity: .5; }
+.menu .mini { margin-top: 18px; color: var(--tomato); }
+.menu .cta { margin-top: auto; }

@@ -36,12 +36,12 @@
         <div class="island" aria-hidden="true"></div>
 
         <!-- 1 · HOME -->
-        <section class="screen g-leaf" id="screen-home" aria-label="Home">
+        <section class="screen g-leaf active" id="screen-home" aria-label="Home">
           <div class="bg" data-variants></div>
           <header class="topbar">
             <span class="time">9:41</span>
             <button class="pill" data-go="scan" type="button">Scan fridge →</button>
-            <button class="round dark" aria-label="Menu" type="button">≡</button>
+            <button class="round dark" aria-label="Open menu" data-menu type="button">≡</button>
           </header>
           <h2 class="headline">Rescue what’s<br />in your fridge.</h2>
           <div class="featured">
@@ -62,8 +62,8 @@
           <header class="topbar">
             <span class="time">9:41</span>
             <button class="round dark" data-go="home" aria-label="Back" type="button">←</button>
-            <span class="pill static">Fridge scan →</span>
-            <button class="round dark" aria-label="Menu" type="button">≡</button>
+            <span class="crumb">1 / 4 · Fridge scan</span>
+            <button class="round dark" aria-label="Open menu" data-menu type="button">≡</button>
           </header>
           <h2 class="title" id="scan-title">Snap your fridge</h2>
           <div class="photo" id="photo">
@@ -87,8 +87,8 @@
           <header class="topbar">
             <span class="time">9:41</span>
             <button class="round dark" data-go="scan" aria-label="Back" type="button">←</button>
-            <span class="pill static">Pick items →</span>
-            <button class="round dark" aria-label="Menu" type="button">≡</button>
+            <span class="crumb">2 / 4 · Pick items</span>
+            <button class="round dark" aria-label="Open menu" data-menu type="button">≡</button>
           </header>
           <h2 class="headline center">Mix. Match.<br />Cook in 15.</h2>
           <p class="sub center"><em>pick up to 2 staples</em></p>
@@ -113,8 +113,8 @@
           <header class="topbar">
             <span class="time">9:41</span>
             <button class="round dark" data-go="pick" aria-label="Back" type="button">←</button>
-            <span class="pill static">Recipes →</span>
-            <button class="round dark" aria-label="Menu" type="button">≡</button>
+            <span class="crumb">3 / 4 · Recipes</span>
+            <button class="round dark" aria-label="Open menu" data-menu type="button">≡</button>
           </header>
           <h2 class="title light">Recipes from<br />your fridge</h2>
           <p class="sub">Only what you picked, plus up to two staples.</p>
@@ -127,8 +127,8 @@
           <header class="topbar">
             <span class="time">9:41</span>
             <button class="round dark" data-go="recipes" aria-label="Back" type="button">←</button>
-            <span class="pill static">Recipe →</span>
-            <button class="round dark" aria-label="Menu" type="button">≡</button>
+            <span class="crumb">4 / 4 · Cook</span>
+            <button class="round dark" aria-label="Open menu" data-menu type="button">≡</button>
           </header>
           <div class="detail-art" id="detail-art"></div>
           <h2 class="detail-title" id="detail-title"></h2>
@@ -137,6 +137,21 @@
           <ol class="steps-list" id="detail-steps"></ol>
           <button class="cta leaf" id="btn-cook" type="button">Start cooking · 15:00</button>
         </section>
+
+        <div class="scrim" id="scrim" hidden></div>
+        <nav class="menu" id="menu" aria-label="Menu" aria-hidden="true">
+          <div class="menu-head"><strong>Menu</strong><button class="round dark" id="menu-close" aria-label="Close menu" type="button">×</button></div>
+          <ul class="menu-links">
+            <li><button data-go="home" type="button"><span>Home</span><i>→</i></button></li>
+            <li><button data-go="scan" type="button"><span>Scan a fridge</span><i>→</i></button></li>
+            <li><button data-go="pick" type="button"><span>Pick ingredients</span><i>→</i></button></li>
+            <li><button data-go="recipes" type="button"><span>My recipes</span><i>→</i></button></li>
+          </ul>
+          <p class="mini">Try an edge case on the next scan</p>
+          <label class="check"><input type="checkbox" id="menu-dark" /> Photo too dark</label>
+          <label class="check"><input type="checkbox" id="menu-few" /> Too few items</label>
+          <button class="cta outline small" id="menu-restart" type="button">Restart prototype</button>
+        </nav>
 
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
       </div>

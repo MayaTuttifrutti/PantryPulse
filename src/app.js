@@ -435,10 +435,33 @@
     }, 1000);
   };
 
+
+  /* ---------- MENU ---------- */
+  const menu = $('#menu'), scrim = $('#scrim');
+  function openMenu(open) {
+    menu.classList.toggle('open', open);
+    menu.setAttribute('aria-hidden', String(!open));
+    scrim.hidden = false;
+    requestAnimationFrame(() => scrim.classList.toggle('show', open));
+    if (!open) setTimeout(() => { if (!menu.classList.contains('open')) scrim.hidden = true; }, 300);
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-menu]')) openMenu(true);
+    else if (e.target.closest('#menu-close') || e.target === scrim) openMenu(false);
+    else if (e.target.closest('#menu [data-go]')) openMenu(false);
+  });
+  // keep the menu checkboxes and the desktop simulator in sync
+  [['#menu-dark', '#sim-dark'], ['#menu-few', '#sim-few']].forEach(([m, s]) => {
+    $(m).addEventListener('change', () => { $(s).checked = $(m).checked; });
+    $(s).addEventListener('change', () => { $(m).checked = $(s).checked; });
+  });
+  $('#menu-restart').onclick = () => { openMenu(false); restart(); };
+
   /* ---------- restart + fit-to-screen ---------- */
   function restart() {
     stopTimer();
     state.picks = []; state.staples = []; state.index = 0; state.recipe = null; state.available = CATALOG.map((c) => c.id);
+    ['#sim-dark', '#sim-few', '#menu-dark', '#menu-few'].forEach((s) => { $(s).checked = false; });
     resetScan();
     app.dataset.screen = 'home'; state.screen = '';
     go('home');

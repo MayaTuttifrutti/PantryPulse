@@ -610,8 +610,15 @@
     const phone = $('#phone');
     const narrow = window.innerWidth < 760;
     document.body.classList.toggle('narrow', narrow);
+    if (narrow) {
+      // Mobile first: the app fills the real screen at 1:1, no scaling.
+      phone.style.removeProperty('--s');
+      phone.style.width = '';
+      phone.style.height = '';
+      return;
+    }
     const W = 390, H = 844;
-    const s = narrow ? Math.min(window.innerWidth / W, window.innerHeight / H) : Math.min(1, (window.innerHeight - 48) / H);
+    const s = Math.min(1, (window.innerHeight - 48) / H);
     phone.style.setProperty('--s', s);
     phone.style.width = W * s + 'px';
     phone.style.height = H * s + 'px';
